@@ -1,0 +1,47 @@
+spring:
+  application:
+    name: song-service
+  datasource:
+    url: ${DATASOURCE_URL:jdbc:postgresql://localhost:5433/song_db}
+    username: ${DATASOURCE_USERNAME:postgres}
+    password: ${DATASOURCE_PASSWORD:postgres}
+
+server:
+  port: ${SONG_SERVICE_PORTS:8010}
+  address: 0.0.0.0
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics
+  endpoint:
+    health:
+      show-details: always
+    prometheus:
+      access: unrestricted
+    metrics:
+      access: unrestricted
+  prometheus:
+    metrics:
+      export:
+        enabled: true
+
+eureka:
+  instance:
+    lease-renewal-interval-in-seconds: 5
+    lease-expiration-duration-in-seconds: 10
+  client:
+#    enabled: false
+    fetch-registry: true
+    register-with-eureka: true
+    service-url:
+      defaultZone: ${EUREKA_SERVER_URL:http://localhost:8761/eureka}
+
+logging:
+  level:
+    com.example.song: DEBUG
+    org.springframework.boot.actuate: DEBUG
+    io.micrometer: DEBUG
+  pattern:
+    console: "song-service %d{yyyy-MM-dd HH:mm:ss.SSS} [%X{traceId:-}] %-5level [%thread] %logger{36} - %msg%n"

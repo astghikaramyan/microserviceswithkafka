@@ -1,0 +1,6 @@
+CREATE TABLE IF NOT EXISTS storage (
+    id SERIAL PRIMARY KEY,
+    storage_type VARCHAR NOT NULL,
+    bucket VARCHAR NOT NULL,
+    path VARCHAR NOT NULL
+);

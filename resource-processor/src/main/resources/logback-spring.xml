@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+    <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
+    
+    <!-- Console appender with colors -->
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>%clr(resource-processor){green} %clr(%d{yyyy-MM-dd HH:mm:ss.SSS}){faint} [%X{traceId:-}] %clr(%5p) %clr([%15.15t]){faint} %clr(%-40.40logger{39}){cyan} %clr(:){faint} %m%n%wEx</pattern>
+        </encoder>
+    </appender>
+    
+    <!-- Logstash TCP appender -->
+    <appender name="LOGSTASH" class="net.logstash.logback.appender.LogstashTcpSocketAppender">
+        <destination>${LOGSTASH_HOST:-localhost}:${LOGSTASH_PORT:-5044}</destination>
+        <encoder class="net.logstash.logback.encoder.LoggingEventCompositeJsonEncoder">
+            <providers>
+                <timestamp/>
+                <pattern>
+                    <pattern>
+                        {
+                        "application": "resource-processor"
+                        }
+                    </pattern>
+                </pattern>
+                <logLevel/>
+                <loggerName/>
+                <message/>
+                <customFields>
+                    <customFields>{"environment":"${ENVIRONMENT:-development}"}</customFields>
+                </customFields>
+                <mdc>
+                    <fieldNames>
+                        <fieldName>traceId</fieldName>
+                        <fieldName>spanId</fieldName>
+                    </fieldNames>
+                    <includeNonEmpty>true</includeNonEmpty>
+                </mdc>
+                <stackTrace/>
+            </providers>
+        </encoder>
+        <keepAliveDuration>5 minutes</keepAliveDuration>
+        <connectionTimeout>1000</connectionTimeout>
+        <reconnectionDelay>1000</reconnectionDelay>
+    </appender>
+    
+    <!-- Root logger -->
+    <root level="INFO">
+        <appender-ref ref="CONSOLE"/>
+        <appender-ref ref="LOGSTASH"/>
+    </root>
+    
+    <!-- Specific loggers -->
+    <logger name="com.example.resourceprocessor" level="DEBUG"/>
+    <logger name="org.springframework.kafka" level="INFO"/>
+    <logger name="org.apache.tika" level="INFO"/>
+    
+    <!-- Reduce noise from actuator endpoints -->
+    <logger name="org.springframework.boot.actuate" level="DEBUG"/>
+    <logger name="org.springframework.boot.actuate.endpoint" level="DEBUG"/>
+    <logger name="org.springframework.boot.actuate.metrics" level="DEBUG"/>
+    <logger name="org.springframework.boot.actuate.health" level="DEBUG"/>
+</configuration>

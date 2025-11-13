@@ -1,0 +1,110 @@
+spring:
+  application:
+    name: resource-service
+  datasource:
+    url: ${DATASOURCE_URL:jdbc:postgresql://localhost:5432/resource_db}
+    username: ${DATASOURCE_USERNAME:postgres}
+    password: ${DATASOURCE_PASSWORD:postgres}
+  jpa:
+    hibernate:
+      ddl-auto: none
+  servlet:
+    multipart:
+      enabled: true
+      max-file-size: 50MB
+      max-request-size: 50MB
+
+  kafka:
+    bootstrap-servers: ${BOOTSTRAP_SERVERS:http://localhost:9092}
+    properties:
+      schema.registry.url: ${SCHEMA_REGISTRY_URLS:http://localhost:8081}
+      auto.register.schemas: true
+    producer:
+      acks: all
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: io.confluent.kafka.serializers.KafkaAvroSerializer
+
+server:
+  port: ${RESOURCE_SERVICE_PORT:8009}
+
+s3:
+  endpoint: ${S3_ENDPOINT:http://localhost:9000}
+#  bucket: ${S3_BUCKET:resources}
+  access-key: ${S3_ACCESS_KEY:minioadmin}
+  secret-key: ${S3_SECRET_KEY:minioadmin}
+
+
+storage:
+  service:
+    name: ${STORAGE_SERVICE_NAME:storage-service}
+
+resilience4j:
+  circuitbreaker:
+    instances:
+      storageService:
+        registerHealthIndicator: true
+        slidingWindowSize: 10
+        minimumNumberOfCalls: 5
+        permittedNumberOfCallsInHalfOpenState: 3
+        automaticTransitionFromOpenToHalfOpenEnabled: true
+        waitDurationInOpenState: 5s
+        failureRateThreshold: 50
+        eventConsumerBufferSize: 10
+        recordExceptions:
+          - org.springframework.web.client.ResourceAccessException
+          - org.springframework.web.client.HttpServerErrorException
+          - java.net.ConnectException
+          - java.net.SocketTimeoutException
+        ignoreExceptions:
+          - com.example.resource.exception.ApiException
+  retry:
+    instances:
+      storageService:
+        maxAttempts: 3
+        waitDuration: 1s
+        exponentialBackoffMultiplier: 2
+        retryExceptions:
+          - org.springframework.web.client.ResourceAccessException
+          - java.net.ConnectException
+          - java.net.SocketTimeoutException
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,circuitbreakers,retries,prometheus,metrics
+  endpoint:
+    health:
+      show-details: always
+    prometheus:
+      enabled: true
+    metrics:
+      enabled: true
+  circuitbreakers:
+    enabled: true
+  retries:
+    enabled: true
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+
+eureka:
+  storage_service_url: ${STORAGE_SERVICE_URL:http://storage-service}/storages
+  instance:
+    lease-renewal-interval-in-seconds: 5
+    lease-expiration-duration-in-seconds: 10
+  client:
+    fetch-registry: true
+    register-with-eureka: true
+    service-url:
+      defaultZone: ${EUREKA_SERVER_URL:http://localhost:8761/eureka}
+
+logging:
+  level:
+    com.example.resource: DEBUG
+    org.springframework.boot.actuate: DEBUG
+    io.micrometer: DEBUG
+    org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping: INFO
+  pattern:
+    console: "resource-service %d{yyyy-MM-dd HH:mm:ss.SSS} [%X{traceId:-}] %-5level [%thread] %logger{36} - %msg%n"

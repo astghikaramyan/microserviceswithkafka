@@ -1,0 +1,19 @@
+# Dockerfile for fast local development
+# Prerequisites: Build the project locally first with: mvn clean package -DskipTests
+
+FROM eclipse-temurin:17-jre-alpine
+WORKDIR /app
+
+# Install curl for health checks
+RUN apk add --no-cache curl
+
+# Copy pre-built jar from local target directory
+COPY target/*.jar app.jar
+
+# Create non-root user for security
+RUN addgroup -g 1001 -S appgroup && \
+    adduser -u 1001 -S appuser -G appgroup
+USER appuser
+
+ENTRYPOINT ["java", "-jar", "app.jar"]
+

@@ -1,0 +1,120 @@
+spring:
+  application:
+    name: api-gateway
+  
+  cloud:
+    gateway:
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            allowed-origin-patterns: "*"
+            allowed-methods: "*"
+            allowed-headers: "*"
+            allow-credentials: true
+
+      routes:
+        - id: resource-service
+          uri: lb://resource-service
+          predicates:
+            - Path=/api/resources/**
+          filters:
+            - StripPrefix=1
+
+        - id: song-service
+          uri: lb://song-service
+          predicates:
+            - Path=/api/songs/**
+          filters:
+            - StripPrefix=1
+
+        - id: resource-processor
+          uri: lb://resource-processor
+          predicates:
+            - Path=/api/resource-processor/**
+          filters:
+            - StripPrefix=2
+
+
+        # Metrics routes for monitoring
+        - id: resource-service-metrics
+          uri: lb://resource-service
+          predicates:
+            - Path=/actuator/resource-service/**
+          filters:
+            - RewritePath=/actuator/resource-service/(?<segment>.*), /actuator/$\{segment}
+
+        - id: song-service-metrics
+          uri: lb://song-service
+          predicates:
+            - Path=/actuator/song-service/**
+          filters:
+            - RewritePath=/actuator/song-service/(?<segment>.*), /actuator/$\{segment}
+
+        - id: resource-processor-metrics
+          uri: lb://resource-processor
+          predicates:
+            - Path=/actuator/resource-processor/**
+          filters:
+            - RewritePath=/actuator/resource-processor/(?<segment>.*), /actuator/$\{segment}
+
+        - id: storage-service-metrics
+          uri: lb://storage-service
+          predicates:
+            - Path=/actuator/storage-service/**
+          filters:
+            - RewritePath=/actuator/storage-service/(?<segment>.*), /actuator/$\{segment}
+
+      default-filters:
+        - name: Retry
+          args:
+            retries: 3
+            methods: GET,POST
+            backoff:
+              firstBackoff: 50ms
+              maxBackoff: 500ms
+              factor: 2
+              basedOnPreviousValue: false
+
+server:
+  port: ${GATEWAY_PORT:8080}
+
+eureka:
+  instance:
+    lease-renewal-interval-in-seconds: 5
+    lease-expiration-duration-in-seconds: 10
+    prefer-ip-address: true
+  client:
+    fetch-registry: true
+    register-with-eureka: true
+    service-url:
+      defaultZone: ${EUREKA_SERVER_URL:http://localhost:8761/eureka}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,gateway,prometheus,metrics
+  endpoint:
+    health:
+      show-details: always
+    prometheus:
+      enabled: true
+    metrics:
+      enabled: true
+  info:
+    env:
+      enabled: true
+  prometheus:
+    metrics:
+      export:
+        enabled: true
+
+logging:
+  level:
+    org.springframework.cloud.gateway: DEBUG
+    org.springframework.web.reactive: DEBUG
+    reactor.netty: DEBUG
+    org.springframework.boot.actuate: DEBUG
+    io.micrometer: DEBUG
+  pattern:
+    console: "api-gateway %d{yyyy-MM-dd HH:mm:ss.SSS} [%X{traceId:-}] %-5level [%thread] %logger{36} - %msg%n"

@@ -1,0 +1,49 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+rule_files:
+  # - "first_rules.yml"
+  # - "second_rules.yml"
+
+scrape_configs:
+  # Prometheus itself
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']
+
+  - job_name: 'eureka-server'
+    metrics_path: '/actuator/prometheus'
+    static_configs:
+      - targets: [ 'eureka-server:8761' ]
+    scrape_interval: 5s
+
+  - job_name: 'api-gateway'
+    metrics_path: '/actuator/prometheus'
+    static_configs:
+      - targets: ['api-gateway:8080']
+    scrape_interval: 5s
+
+  - job_name: 'resource-service'
+    metrics_path: '/actuator/resource-service/prometheus'
+    static_configs:
+      - targets: ['api-gateway:8080']
+    scrape_interval: 5s
+
+  - job_name: 'song-service'
+    metrics_path: '/actuator/song-service/prometheus'
+    static_configs:
+      - targets: ['api-gateway:8080']
+    scrape_interval: 5s
+
+  - job_name: 'resource-processor'
+    metrics_path: '/actuator/resource-processor/prometheus'
+    static_configs:
+      - targets: ['api-gateway:8080']
+    scrape_interval: 5s
+
+  - job_name: 'storage-service'
+    metrics_path: '/actuator/storage-service/prometheus'
+    static_configs:
+      - targets: ['api-gateway:8080']
+    scrape_interval: 5s

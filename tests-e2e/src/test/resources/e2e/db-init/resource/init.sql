@@ -1,0 +1,5 @@
+CREATE TABLE IF NOT EXISTS resource (
+    id SERIAL PRIMARY KEY,
+    s3key VARCHAR NOT NULL UNIQUE,
+    uploaded_at TIMESTAMP NOT NULL
+);
